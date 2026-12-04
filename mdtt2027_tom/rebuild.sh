@@ -10,7 +10,8 @@ set -a; . ./.env; set +a
 RUN=${1:-data/rebuild/$(date -u +%Y%m%dT%H%M%SZ)}
 mkdir -p "$RUN/done" "$RUN/logs" "$RUN/figures"
 CAP="systemd-run --user --scope -q -p MemoryMax=12G -p MemorySwapMax=0"
-SOURCES="unesco gemet eurovoc franceterme agrovoc termdat gdt termcat iate ols termium"  # smallest first
+SOURCES="gemet eurovoc franceterme agrovoc termdat gdt iate ols termium"  # smallest first; TERMCAT and UNESCO
+# retired 2026-12-04 (tom retire-source: terms only in EN/FR)
 
 step() {  # step NAME COMMAND...: run once, logged, capped; stop the rebuild on failure
   local name=$1; shift
@@ -38,7 +39,7 @@ if [ ! -e "$RUN/done/backup" ]; then
   docker compose cp arangodb:/tmp/dump "$RUN/arangodump" >> "$RUN/logs/backup.log" 2>&1 &&
   docker compose exec -T arangodb rm -rf /tmp/dump && touch "$RUN/done/backup" || { echo "FAILED backup"; exit 1; }
 fi
-git log -1 --format="%H %s" > "$RUN/commit.txt"; git status --short >> "$RUN/commit.txt"
+{ date -u +%FT%TZ; git log -1 --format="%H %s"; git status --short; } >> "$RUN/commit.txt"  # one entry per (re)start
 
 # 1-2. normalize every raw run that has a normalized file, then load them oldest first (newer runs retire older)
 for s in $SOURCES; do
@@ -74,9 +75,10 @@ step domains-index $(tom domains index)
 
 # 8. figures: live counts and evaluations (outputs also kept in each run's folder)
 soft live-counts ./venv/bin/python "$HERE/live_counts.py" "$RUN/figures/live_counts.json"
-for s in ols agrovoc gemet eurovoc unesco iate; do soft "eval-rules-$s" $(tom eval-rules $s); done
+for s in ols agrovoc gemet eurovoc iate; do soft "eval-rules-$s" $(tom eval-rules $s); done
 for s in $SOURCES; do soft "eval-wordnet-$s" $(tom eval-lexical $s --resource wordnet); done
 for s in $SOURCES; do soft "eval-jdm-$s" $(tom eval-lexical $s --resource jdm); done
 soft eval-semantic-doid $(tom eval-semantic --ontology doid)
 cp "$RUN"/logs/eval-*.log "$RUN"/logs/live-counts.log "$RUN/figures/" 2>/dev/null
+for s in termcat unesco; do mkdir -p "$RUN/figures/removed"; mv "$RUN"/figures/eval-*-$s.log "$RUN/figures/removed/" 2>/dev/null; done
 echo "=== $(date +%H:%M:%S) done: $RUN"
