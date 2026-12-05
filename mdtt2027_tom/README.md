@@ -11,5 +11,12 @@ step, not part of TOM itself.
   rerun with the same `RUN_DIR`, so a stopped rebuild resumes where it stopped. About 9 hours.
 - `live_counts.py OUT.json`: concepts, terms and definitions in English and French per source, as the analyses read
   them (newest run wins, retired scopes dropped). Table 1 of the paper.
+- `paper_figures.py [RUN_DIR]`: every figure of the paper from the rebuild's files, no database: LaTeX rows of Tables
+  1-3 (sources, rules, semantic relations) and the figures quoted in the text, each with the file it comes from.
+  Ranges over sub-rules (R-I6) leave out those with fewer than 50 scored edges.
+- `check_db.py [RUN_DIR] [--out f.json]`: checks that ArangoDB holds what the files say: concepts and definitions per
+  source, edges per derived run (each step's `loaded:` line), and integrity (no retired concepts, dangling edges,
+  unused candidates or orphan terms). Exit code 1 on a mismatch. About 30 min.
 
-Run from anywhere: `./rebuild.sh` (or `TOM=/path/to/tom ./rebuild.sh`). Needs TOM's `.env` and Docker.
+Run `rebuild.sh` from anywhere (or `TOM=/path/to/tom ./rebuild.sh`); run the Python scripts from the TOM root
+(`check_db.py` with TOM's venv). Needs TOM's `.env` and Docker.
