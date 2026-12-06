@@ -23,7 +23,7 @@ RULE_ROWS = {"R-I4": ["R-I4"], "R-I5a": ["R-I5a"], "R-I5b": ["R-I5b"], "R-I5c": 
              "R-H1": ["R-H1"], "R-E1--4": ["R-E1", "R-E2", "R-E2s"]}
 MIN_N = 50  # a sub-rule with fewer scored edges is left out of a range (R-I6-location: 28 on OLS, 7 on JDM)
 SEMANTIC_ORDER = ["causal", "temporal", "instrument_function", "spatial", "material_product", "producer_product",
-                  "agent_instrument", "action_agent", "sender_object"]
+                  "agent_instrument", "action_agent", "sender_object", "partitive", "container_content"]
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 
@@ -131,10 +131,73 @@ def text(run: Path, sem: Counter) -> None:
         ch, ty = sem[f"{lg}:characteristics"], sem[f"{lg}:typed"]
         ag, dis = sem[f"{lg}:genus-agree"], sem[f"{lg}:genus-disagree"]
         print(f"  {lg}: characteristics {ch:,}, typed {ty:,} ({ty / ch:.1%}), S-G edges {sem[f'{lg}:S-G:generic']:,},"
-              f" genus agrees {ag / (ag + dis):.1%}")
+              f" genus agrees {ag / (ag + dis):.1%}, plain associations (S-A2) {sem[f'{lg}:S-A2:associative']:,}")
     print(f"  candidate concepts (semantic): {sem['candidates']:,}")
     print("  DOID:", " | ".join(line.strip() for line in
-                                (run / "figures/eval-semantic-doid.log").read_text().splitlines()[1:3]))
+                                (run / "figures/eval-semantic-doid.log").read_text().splitlines()[1:4]))
+
+
+JDM_COLS = ["edges", "coverage", "supported", "confirmed", "ancestor", "reversed", "refuted", "sibling", "unrelated"]
+OUTCOME_ORDER = ["R-H1", "R-I6-agent", "R-I6-process", "R-I6-instrument", "R-I8-top", "R-I5a", "R-I4", "R-I5b",
+                 "R-I5c", "R-E1"]  # top to bottom
+
+
+def jdm_outcomes(path: Path) -> dict[str, dict[str, float]]:
+    out = {}
+    for line in path.read_text().splitlines():
+        if (m := re.match(r"\s+(R-\S+)\s+([\d.\s]+)$", line)) and len(m[2].split()) == len(JDM_COLS):
+            out[m[1]] = dict(zip(JDM_COLS, map(float, m[2].split())))
+    return out
+
+
+def _axis(rows: list[tuple[str, int, list[float]]], series: list[tuple[str, str]], title: str) -> str:
+    """One stacked horizontal bar per rule (shares in %), first row on top."""
+    k = len(rows)
+    labels = ",".join(f"{{{r} ({n(c)})}}" for r, c, _ in reversed(rows))
+    lines = [r"  \begin{tikzpicture}", r"    \begin{axis}[",
+             f"      xbar stacked, width=0.82\\linewidth, height={0.55 * k + 1.2:.1f}cm, bar width=7pt,",
+             r"      xmin=0, xmax=100, xtick={0,20,40,60,80,100}, xlabel={share of the edges scored (\%)},",
+             f"      ytick={{1,...,{k}}}, yticklabels={{{labels}}}, ymin=0.4, ymax={k + 0.6},",
+             r"      axis x line*=bottom, axis y line*=left, tick label style={font=\footnotesize},",
+             r"      label style={font=\footnotesize}, title style={font=\small}, title={" + title + "},",
+             r"      legend style={at={(0.5,-0.32)}, anchor=north, legend columns=-1, draw=none, font=\footnotesize},",
+             r"      every axis plot/.append style={draw=white, line width=0.5pt},", r"    ]"]
+    for i, (colour, name) in enumerate(series):
+        pts = " ".join(f"({v[i] * 100:.1f},{k - j})" for j, (_, _, v) in enumerate(rows))
+        lines.append(f"    \\addplot[fill={colour}] coordinates {{{pts}}};")
+    lines += [f"    \\legend{{{','.join(name for _, name in series)}}}", r"    \end{axis}", r"  \end{tikzpicture}"]
+    return "\n".join(lines)
+
+
+def figure_rules(run: Path) -> None:
+    """Figure fig:rules: what each rule's edges turn out to be. (a) French, JeuxDeMots on the GDT (R-E1 on TERMIUM
+    Plus, the GDT has none), shares of the covered edges; (b) English, OLS is_a, shares of the scored edges. A rule
+    is shown when >= MIN_N of its edges are scored."""
+    jdm, jdm_t = jdm_outcomes(run / "figures/eval-jdm-gdt.log"), jdm_outcomes(run / "figures/eval-jdm-termium.log")
+    ols = {}
+    for line in (run / "figures/eval-rules-ols.log").read_text().splitlines():
+        if m := re.match(r"\s+en:(\S+)\s+pred=(\d+)\s+correct=(\d+)\s+ancestor_correct=(\d+)", line):
+            ols[m[1]] = tuple(map(int, m.group(2, 3, 4)))
+    fr = []
+    for r in OUTCOME_ORDER:
+        d = jdm.get(r) or (jdm_t.get(r) if r == "R-E1" else None)
+        if d and round(d["edges"] * d["coverage"]) >= MIN_N:
+            fr.append((r.replace("-top", ""), round(d["edges"] * d["coverage"]),
+                       [d["confirmed"], d["ancestor"], d["sibling"], d["reversed"], d["unrelated"] + d["refuted"]]))
+    en = []
+    for r in OUTCOME_ORDER:
+        if r in ols and ols[r][0] >= MIN_N:
+            p, c, a = ols[r]
+            en.append((r.replace("-top", ""), p, [c / p, (a - c) / p, 1 - a / p]))
+    print("% Figure fig:rules: figures/eval-jdm-gdt.log (R-E1: eval-jdm-termium.log), eval-rules-ols.log;"
+          " counts = edges scored")
+    print(_axis(fr, [("okgenus", "confirmed"), ("okancestor", "ancestor"), ("sibling", "sibling"),
+                     ("reversed", "reversed"), ("unrelated", "unrelated")],
+                "(a) French: GDT edges against JeuxDeMots"))
+    print(r"  \\[1ex]")
+    print(_axis(en, [("okgenus", "stated parent"), ("okancestor", "ancestor"), ("wrong", "neither")],
+                "(b) English: OLS edges against the ontologies' \\emph{is\\_a}"))
+    print()
 
 
 def main() -> None:
@@ -143,6 +206,7 @@ def main() -> None:
     print(f"% {run}\n")
     table1(run)
     table2(run)
+    figure_rules(run)
     text(run, table3(run))
 
 

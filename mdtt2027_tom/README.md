@@ -17,6 +17,10 @@ step, not part of TOM itself.
 - `check_db.py [RUN_DIR] [--out f.json]`: checks that ArangoDB holds what the files say: concepts and definitions per
   source, edges per derived run (each step's `loaded:` line), and integrity (no retired concepts, dangling edges,
   unused candidates or orphan terms). Exit code 1 on a mismatch. About 30 min.
+- `rescore_rules.py BUNDLE... [--rules-run DIR]`: rewrites the rules' answers in TOM's LLM benchmark bundles
+  (`data/llm/bench-*`) from a newer rules run, keeping the model answers (no GPU run); the old items are kept as
+  `items.rules-<version>.jsonl.gz`. Then `tom llm score` and `tom llm compare` give Table `tab:llm`. Checked: on
+  the bundles' own rules run it reproduces every stored answer. A few minutes.
 
 Run `rebuild.sh` from anywhere (or `TOM=/path/to/tom ./rebuild.sh`); run the Python scripts from the TOM root
 (`check_db.py` with TOM's venv). Needs TOM's `.env` and Docker.
