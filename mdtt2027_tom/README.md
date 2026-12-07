@@ -21,6 +21,9 @@ step, not part of TOM itself.
   (`data/llm/bench-*`) from a newer rules run, keeping the model answers (no GPU run); the old items are kept as
   `items.rules-<version>.jsonl.gz`. Then `tom llm score` and `tom llm compare` give Table `tab:llm`. Checked: on
   the bundles' own rules run it reproduces every stored answer. A few minutes.
+- `llm_vs_jdm.py`: the LLM stage's French answers (AGROVOC and EuroVoc bundles; the T3 pilot's verdicts,
+  `llm-t3-20261102T073553Z`) checked against JeuxDeMots like `tom eval-lexical`: coverage and support per answerer
+  (gold, rules, each model, the relation model above its gate). The JeuxDeMots figures of the LLM section. A few minutes.
 
 Run `rebuild.sh` from anywhere (or `TOM=/path/to/tom ./rebuild.sh`); run the Python scripts from the TOM root
 (`check_db.py` with TOM's venv). Needs TOM's `.env` and Docker.
