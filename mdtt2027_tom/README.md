@@ -4,7 +4,7 @@ Scripts for the MDTT 2027 paper on TOM (Terminology Ontology Manager, `../tom`).
 the frozen raw snapshots (October-November 2026) so that every figure in the paper comes from one commit. A local
 step, not part of TOM itself.
 
-- `rebuild.sh [RUN_DIR]`: normalize and load every source run again, then rules, semantic analysis, synonyms, graph
+- `rebuild.sh [RUN_DIR]`: normalize and load every source run again, then rules, syntactic analysis, synonyms, graph
   matching, homonyms, deduction, conformity, consistency, domains, and the figures (live counts, `eval-rules`,
   `eval-lexical`, `eval-semantic`). Logs, markers and figures go to `tom/data/rebuild/<time>/`; the ArangoDB backup
   (`arangodump`) and the commit used are kept there too. Each step runs under a 12 GB memory cap and is skipped when
@@ -24,6 +24,15 @@ step, not part of TOM itself.
 - `llm_vs_jdm.py`: the LLM stage's French answers (AGROVOC and EuroVoc bundles; the T3 pilot's verdicts,
   `llm-t3-20261102T073553Z`) checked against JeuxDeMots like `tom eval-lexical`: coverage and support per answerer
   (gold, rules, each model, the relation model above its gate). The JeuxDeMots figures of the LLM section. A few minutes.
+- `kaggle_semantic/`: the syntactic analysis (`tom semantic`) of the nine sources with the transformer spaCy models
+  on a Kaggle T4 (`semantic_full.py`, `kernel-metadata.json`), from two private datasets: TOM's tracked files
+  (`tom-src-<date>`) and the normalized JSONL (`tom-normalized-<date>`). The runs come back gzipped; load each with
+  `tom semantic SOURCE --from-run RUN --load`. About 4 h 20 min.
+- `stage_f1.py [--out f.json]`: what each stage adds on the LLM benchmark's items (Figure `fig:stages`, panels a-b):
+  precision, recall and F1 of the rules, then with the syntactic analysis, then with the model; genus, relation, and
+  the relation questions whose gold is hierarchical (generic). No GPU. About 15 min.
+- `doid_stated.py RUN`: share of DOID's typed and plain syntactic edges whose target its curators state as a
+  restriction (the syntactic-analysis text). A few minutes.
 
 Run `rebuild.sh` from anywhere (or `TOM=/path/to/tom ./rebuild.sh`); run the Python scripts from the TOM root
 (`check_db.py` with TOM's venv). Needs TOM's `.env` and Docker.

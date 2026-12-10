@@ -126,7 +126,7 @@ def text(run: Path, sem: Counter) -> None:
     print(f"  candidate concepts: {r['candidates']:,}")
     ols = (run / "figures/eval-rules-ols.log").read_text()
     print("  OLS (figures/eval-rules-ols.log):", re.search(r"\[en\].*", ols).group())
-    print("\n% Text, semantic analysis: logs/semantic-<source>.log, figures/eval-semantic-doid.log")
+    print("\n% Text, syntactic analysis: logs/semantic-<source>.log, figures/eval-semantic-doid.log")
     for lg in ("en", "fr"):
         ch, ty = sem[f"{lg}:characteristics"], sem[f"{lg}:typed"]
         ag, dis = sem[f"{lg}:genus-agree"], sem[f"{lg}:genus-disagree"]

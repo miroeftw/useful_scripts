@@ -6,7 +6,7 @@ set -uo pipefail
 TOM=${TOM:-/home/eftw/Desktop/experiments/tom}
 HERE=$(cd "$(dirname "$0")" && pwd)
 cd "$TOM" || exit 1
-set -a; . ./.env; set +a
+set -a; . <(grep "^ARANGO_" .env); set +a  # the database settings only; tom reads its own secrets
 RUN=${1:-data/rebuild/$(date -u +%Y%m%dT%H%M%SZ)}
 mkdir -p "$RUN/done" "$RUN/logs" "$RUN/figures"
 CAP="systemd-run --user --scope -q -p MemoryMax=12G -p MemorySwapMax=0"
@@ -54,7 +54,7 @@ for s in $SOURCES; do
 done
 step domains-apply $(tom domains apply)
 
-# 3-4. definition rules, then the semantic analysis, per source
+# 3-4. definition rules, then the syntactic analysis, per source
 for s in $SOURCES; do step "relate-$s" $(tom relate $s --load); done
 for s in $SOURCES; do step "semantic-$s" $(tom semantic $s --load); done
 
