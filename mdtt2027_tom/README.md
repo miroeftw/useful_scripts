@@ -32,6 +32,8 @@ step, not part of TOM itself.
   Figure `fig:stages` no longer uses it):
   precision, recall and F1 of the rules, then with the syntactic analysis, then with the model; genus, relation, and
   the relation questions whose gold is hierarchical (generic). No GPU. About 15 min.
+- `conformity_figures.py`: the conformity section (Figure `fig:conformity`, Table `tab:conformity`): verdicts, broken rules, what
+  the definition rules still read from non-conforming definitions, and OLS precision by verdict. About 5 min.
 - `typed_table.py SCORES`: the data of Figure `fig:stages` and Table `tab:typed-sources`, from
   `tom llm score-typed BUNDLE... --out SCORES` (needs OneJev's answers; 5 min).
 - `doid_stated.py RUN`: share of DOID's typed and plain syntactic edges whose target its curators state as a
