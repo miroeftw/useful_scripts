@@ -28,9 +28,12 @@ step, not part of TOM itself.
   on a Kaggle T4 (`semantic_full.py`, `kernel-metadata.json`), from two private datasets: TOM's tracked files
   (`tom-src-<date>`) and the normalized JSONL (`tom-normalized-<date>`). The runs come back gzipped; load each with
   `tom semantic SOURCE --from-run RUN --load`. About 4 h 20 min.
-- `stage_f1.py [--out f.json]`: what each stage adds on the LLM benchmark's items (Figure `fig:stages`, panels a-b):
+- `stage_f1.py [--out f.json]`: what each stage adds on the LLM benchmark's items (the OneJev and genus F1 of the text;
+  Figure `fig:stages` no longer uses it):
   precision, recall and F1 of the rules, then with the syntactic analysis, then with the model; genus, relation, and
   the relation questions whose gold is hierarchical (generic). No GPU. About 15 min.
+- `typed_table.py SCORES`: the data of Figure `fig:stages` and Table `tab:typed-sources`, from
+  `tom llm score-typed BUNDLE... --out SCORES` (needs OneJev's answers; 5 min).
 - `doid_stated.py RUN`: share of DOID's typed and plain syntactic edges whose target its curators state as a
   restriction (the syntactic-analysis text). A few minutes.
 

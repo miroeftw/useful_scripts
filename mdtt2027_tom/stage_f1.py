@@ -9,7 +9,8 @@ gold standard and language. Same items and gold as Table tab:llm-accuracy.
   (configs/llm_gate.yaml), else the previous answer (OneJev passed the gate everywhere); genus: pplx-decider-flash's
   answer on every question, as the suggestions terminologists see (it passed nowhere, so no genus edge comes from it).
 - generic: the relation questions whose gold is hierarchical (DOID's is_a both ways; the thesauri's broader, where kind,
-  part or instance are accepted).
+  part or instance are accepted). Every pair has a relation to find, so "none" counts as no answer, as in
+  `tom llm score-t2` (the other categories of Figure fig:stages). `all` merges the pairs of every source and language.
 Precision over the questions answered, recall over all questions, F1 their harmonic mean; all items (the threshold
 was set on half of them).
 
@@ -31,6 +32,8 @@ from tom.llm.bench import NONE, _Context, _gold_list, _merged, _rule_edges, _tem
 BUNDLES = {"bench-doid-20261023": ("ols", ["en"]), "bench-agrovoc-20261023": ("agrovoc", ["en", "fr"]),
            "bench-eurovoc-20261029": ("eurovoc", ["en", "fr"])}
 MODELS = {"genus": "results-pplx-flash-t4.jsonl", "relation": "results-onejev-OneJev1.6-9B.jsonl"}
+
+NONE_REL = "none"  # the relation question's "no relation" answer
 
 
 class Everything:
@@ -86,7 +89,7 @@ def main() -> None:
     cfg = load_config()
     rel = cfg.data_dir_path / "relations"
     gate = yaml.safe_load(open("configs/llm_gate.yaml"))["relation"]["languages"]
-    out = {}
+    out, merged_generic = {}, defaultdict(list)
     for name, (source, langs) in BUNDLES.items():
         b = cfg.data_dir_path / "llm" / name
         manifest = json.loads((b / "manifest.json").read_text())
@@ -113,7 +116,7 @@ def main() -> None:
                 key = (it["task"], it["lang"])
                 rows[key]["rules"].append((ra[qid] is not None, ra[qid] in g))
                 rows[key]["semantic"].append((sa[qid] is not None, sa[qid] in g))
-                final = (sa[qid] is not None, sa[qid] in g)
+                final, said_none = (sa[qid] is not None, sa[qid] in g), sa[qid] == NONE_REL
                 merged = _merged(((m or {}).get("answers") or {}).get(qid), g)
                 if merged is not None:
                     dist, right_key = merged
@@ -121,18 +124,22 @@ def main() -> None:
                         dist = _temper(dist, gate[it["lang"]]["temperature"])
                         choice = max(dist, key=dist.get)
                         if dist[choice] >= gate[it["lang"]]["threshold"]:
-                            final = (True, choice == right_key)
+                            final, said_none = (True, choice == right_key), choice == NONE_REL
                     else:
                         choice = max(dist, key=dist.get)
                         final = (True, choice == right_key)
                 rows[key]["llm"].append(final)
                 if it["task"] == "relation" and {"A_kind_of_B", "B_kind_of_A"} & set(g):
-                    for stage in ("rules", "semantic", "llm"):
-                        rows[("generic", it["lang"])][stage].append(rows[key][stage][-1])
+                    none = {"rules": ra[qid] == NONE_REL, "semantic": sa[qid] == NONE_REL, "llm": said_none}
+                    for stage, silent in none.items():
+                        row = (False, False) if silent else rows[key][stage][-1]
+                        rows[("generic", it["lang"])][stage].append(row)
+                        merged_generic[stage].append(row)
         for (task, lang), by_stage in rows.items():
             out.setdefault(task, {})[f"{name.split('-')[1]}:{lang}"] = {
                 "rules_run": rules_run.name, "semantic_run": sem_run.name,
                 **{s: prf(v) for s, v in by_stage.items()}}
+    out["generic"]["all"] = {s: prf(v) for s, v in merged_generic.items()}
     text = json.dumps(out, indent=1)
     if "--out" in sys.argv:
         Path(sys.argv[sys.argv.index("--out") + 1]).write_text(text)
