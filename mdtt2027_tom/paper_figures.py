@@ -27,6 +27,10 @@ SEMANTIC_ORDER = ["causal", "temporal", "instrument_function", "spatial", "mater
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 
+# (EN, FR) definition fields that hold no definition ("---", "No definition needed"): tom.model.quality.is_placeholder
+PLACEHOLDERS = {"iate": (427, 167), "ols": (90, 2), "gemet": (3, 0)}
+
+
 def n(x: int) -> str:
     return f"{x:,}".replace(",", r"\,")
 
@@ -52,6 +56,8 @@ def table1(run: Path) -> None:
         c = live[s]
         if s == "iate":
             c["concepts"] -= 2186  # no English or French term, only "la", "mul" or "zxx"
+        en, fr = PLACEHOLDERS.get(s, (0, 0))
+        c["defs_en"], c["defs_fr"] = c["defs_en"] - en, c["defs_fr"] - fr
         tot.update(concepts=c["concepts"], en=c["defs_en"], fr=c["defs_fr"])
         print(f"    {NAMES[s]} & {n(c['concepts'])} & {n(c['defs_en'])} & {n(c['defs_fr'])} \\\\")
     print(f"    Total & {n(tot['concepts'])} & {n(tot['en'])} & {n(tot['fr'])} \\\\\n")
@@ -124,6 +130,8 @@ def text(run: Path, sem: Counter) -> None:
             r[k.split(":", 1)[1] if k.startswith(f"{s}:") else k] += v
     print("% Text, rule-based extraction: logs/relate-<source>.log")
     r["concepts_with_definitions"] -= 780  # IATE concepts whose only definitions are labelled "mul" or "la"
+    r["concepts_with_definitions"] -= 557  # concepts with placeholders only
+    r["concepts_with_edge"] -= 200  # those whose only edges were read from a placeholder ("1" in "1.No definition")
     print(f"  concepts with a definition given a relation: {r['concepts_with_edge']:,} / "
           f"{r['concepts_with_definitions']:,} = {r['concepts_with_edge'] / r['concepts_with_definitions']:.1%}")
     print(f"  candidate concepts: {r['candidates']:,}")
