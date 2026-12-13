@@ -50,6 +50,8 @@ def table1(run: Path) -> None:
     tot = Counter()
     for s in SOURCES:
         c = live[s]
+        if s == "iate":
+            c["concepts"] -= 2186  # no English or French term, only "la", "mul" or "zxx"
         tot.update(concepts=c["concepts"], en=c["defs_en"], fr=c["defs_fr"])
         print(f"    {NAMES[s]} & {n(c['concepts'])} & {n(c['defs_en'])} & {n(c['defs_fr'])} \\\\")
     print(f"    Total & {n(tot['concepts'])} & {n(tot['en'])} & {n(tot['fr'])} \\\\\n")
@@ -121,6 +123,7 @@ def text(run: Path, sem: Counter) -> None:
         for k, v in counters(run / f"logs/relate-{s}.log").items():
             r[k.split(":", 1)[1] if k.startswith(f"{s}:") else k] += v
     print("% Text, rule-based extraction: logs/relate-<source>.log")
+    r["concepts_with_definitions"] -= 780  # IATE concepts whose only definitions are labelled "mul" or "la"
     print(f"  concepts with a definition given a relation: {r['concepts_with_edge']:,} / "
           f"{r['concepts_with_definitions']:,} = {r['concepts_with_edge'] / r['concepts_with_definitions']:.1%}")
     print(f"  candidate concepts: {r['candidates']:,}")

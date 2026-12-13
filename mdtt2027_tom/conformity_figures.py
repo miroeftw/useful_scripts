@@ -1,5 +1,5 @@
 """The figures of the paper's section on conformity to ISO 704 (Figure fig:conformity, Table tab:conformity): verdicts and
-broken rules over the nine sources (newest `tom conformity` runs), share of the non-conforming definitions from which the
+broken rules, English and French definitions only, over the nine sources (newest `tom conformity` runs), share of the non-conforming definitions from which the
 definition rules still read a relation (concept x language; an edge made from that definition, candidates included), and
 precision of the OLS generic edges by the verdict of their definition.
 
@@ -26,10 +26,13 @@ verdicts, codes, total = Counter(), defaultdict(Counter), 0
 alone = Counter()
 for s in SOURCES:
     j = json.load(open(report(s) + "/summary.json"))
-    n, total = j["definitions"], total + j["definitions"]
-    verdicts.update(j["verdicts"])
-    print(f"{s:12}{n:>10,} " + "  ".join(f"{k} {100 * v / n:.1f}%" for k, v in j["verdicts"].items()))
-    for lang, x in j["by_lang"].items():
+    langs = {lang: j["by_lang"][lang] for lang in ("en", "fr") if lang in j["by_lang"]}  # IATE also has "mul" and "la"
+    found = {k: sum(x[k] for x in langs.values()) for k in ("unfit", "form", "conforming", "partial")}
+    n = sum(x["definitions"] for x in langs.values())
+    total += n
+    verdicts.update(found)
+    print(f"{s:12}{n:>10,} " + "  ".join(f"{k} {100 * v / n:.1f}%" for k, v in found.items()))
+    for lang, x in langs.items():
         codes[lang].update(x["codes"])
 print(f"all {total:,} " + "  ".join(f"{k} {v:,} ({100 * v / total:.1f}%)" for k, v in verdicts.items()))
 
@@ -39,7 +42,7 @@ for s in SOURCES:
     unfit: dict[tuple, set] = defaultdict(set)
     for line in open(report(s) + "/findings.jsonl"):
         f = json.loads(line)
-        if f["verdict"] == "unfit":
+        if f["verdict"] == "unfit" and f["lang"] in ("en", "fr"):
             broken = {c["code"] for c in f["codes"] if c["code"][0] == "N"}
             unfit[(f["concept"], f["lang"])] |= broken
             if len(broken) == 1:
