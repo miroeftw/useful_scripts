@@ -14,7 +14,7 @@ STAGES = ("rules", "syntactic", "llm")
 
 def name(s: str) -> str:
     if s == "other sources":
-        return "Other sources"
+        return "Other sets"
     group, _, lang = s.partition(":")
     return NAMES.get(group, group.upper()) + (f" ({lang.upper()})" if lang else "")
 
@@ -35,7 +35,7 @@ for c, sources in scores["per_source"].items():
         rows.append(line(f"{len(onto)} ontologies (mean)", sum(v["pairs"] for v in onto),
                          [mean(v[s]["f1"] for v in onto) for s in STAGES]))
     blocks.append(rows + [line(name(s), v["pairs"], [v[x]["f1"] for x in STAGES]) for s, v in sources.items()])
-head = [r"  \begin{tabular}[t]{@{}lrrrr@{}}", r"    \toprule", r"    Source & Pairs & Rules & + synt. & + LLM \\",
+head = [r"  \begin{tabular}[t]{@{}lrrrr@{}}", r"    \toprule", r"    Set & Pairs & Rules & + synt. & + LLM \\",
         r"    \midrule"]
 for part in (blocks[1:2], blocks[:1] + blocks[2:]):
     print("\n".join(head + ("\n    \\addlinespace\n".join("\n".join(b) for b in part)).split("\n")
