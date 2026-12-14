@@ -35,7 +35,7 @@ step, not part of TOM itself.
 - `conformity_figures.py`: the conformity section (Figure `fig:conformity`, Table `tab:conformity`): verdicts, broken rules, what
   the definition rules still read from non-conforming definitions, and OLS precision by verdict. About 5 min.
 - `typed_table.py SCORES`: the data of Figure `fig:stages` and Table `tab:typed-sources`, from
-  `tom llm score-typed BUNDLE... --out SCORES` (needs OneJev's answers; 5 min).
+  `tom llm score-typed BUNDLE --out SCORES` (needs pplx's answers; 5 min).
 - `doid_stated.py RUN`: share of DOID's typed and plain syntactic edges whose target its curators state as a
   restriction (the syntactic-analysis text). A few minutes.
 - `trigger_compare.py doid|gdt`: the syntactic analysis before and after a change of the trigger lists (GPU or hours of CPU).
@@ -47,3 +47,6 @@ step, not part of TOM itself.
 
 Run `rebuild.sh` from anywhere (or `TOM=/path/to/tom ./rebuild.sh`); run the Python scripts from the TOM root
 (`check_db.py` with TOM's venv). Needs TOM's `.env` and Docker.
+- `jdm_typed.sh DUMP.zip`: second JeuxDeMots index (causes, places, materials, products, opposites), from the dump.
+- `jdm_check.py parsing RUN...|llm BUNDLE...`: French relations of the syntactic analysis and of the language model
+  against both JeuxDeMots indexes, next to chance (the same concepts paired at random).
