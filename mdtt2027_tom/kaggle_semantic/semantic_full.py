@@ -1,6 +1,6 @@
 # TOM syntactic analysis of every source with the transformer spaCy models, on a Kaggle T4 (paper appendix
-# "Choosing the parsing models"). Inputs: TOM's code (dataset tom-src-<date>) and the normalized JSONL of the nine
-# sources (dataset tom-normalized-<date>). Output: one semantic run per source, gzipped, plus runs.json (seconds and
+# "Choosing the parsing models"). Inputs: TOM's code (dataset tom-src-<date>) and the normalized JSONL, one dataset per
+# source (tom-normalized-<source>; a source that changes gets a new version of its own dataset, upload.sh). Output: one semantic run per source, gzipped, plus runs.json (seconds and
 # exit code per source). Push: kaggle kernels push -p <this folder> (kernel-metadata.json names the datasets).
 import gzip
 import json
@@ -27,12 +27,13 @@ OUT.mkdir(parents=True, exist_ok=True)
 src = next(p for p in INP.rglob("pyproject.toml") if (p.parent / "tom" / "relations" / "semantic.py").exists()).parent
 shutil.copytree(src, TOM, dirs_exist_ok=True)
 norm = TOM / "data" / "normalized"
-unpacked = [p for p in INP.rglob("normalized") if p.is_dir()]
-if unpacked:  # Kaggle unpacks tar archives
-    shutil.copytree(unpacked[0], norm, dirs_exist_ok=True)
-else:
-    with tarfile.open(next(INP.rglob("tom-normalized.tar*"))) as t:
-        t.extractall(TOM / "data")
+for p in INP.rglob("normalized"):  # Kaggle unpacks tar archives
+    if p.is_dir():
+        shutil.copytree(p, norm, dirs_exist_ok=True)
+for p in INP.rglob("tom-normalized-*.tar*"):
+    if p.is_file():
+        with tarfile.open(p) as t:
+            t.extractall(TOM / "data", filter="data")
 for s in SOURCES:
     files = sorted((norm / s).glob("*.jsonl"))
     print(s, [(f.name, f.stat().st_size) for f in files], flush=True)

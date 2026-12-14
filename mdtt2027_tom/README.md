@@ -25,8 +25,8 @@ step, not part of TOM itself.
   `llm-t3-20261102T073553Z`) checked against JeuxDeMots like `tom eval-lexical`: coverage and support per answerer
   (gold, rules, each model, the relation model above its gate). The JeuxDeMots figures of the LLM section. A few minutes.
 - `kaggle_semantic/`: the syntactic analysis (`tom semantic`) of the nine sources with the transformer spaCy models
-  on a Kaggle T4 (`semantic_full.py`, `kernel-metadata.json`), from two private datasets: TOM's tracked files
-  (`tom-src-<date>`) and the normalized JSONL (`tom-normalized-<date>`). The runs come back gzipped; load each with
+  on a Kaggle T4 (`semantic_full.py`, `kernel-metadata.json`), from private datasets: TOM's files
+  (`tom-src-<date>`) and the normalized JSONL, one per source (`tom-normalized-<source>`, `upload.sh [SOURCE...]`). The runs come back gzipped; load each with
   `tom semantic SOURCE --from-run RUN --load`. About 4 h 20 min.
 - `stage_f1.py [--out f.json]`: what each stage adds on the LLM benchmark's items (the OneJev and genus F1 of the text;
   Figure `fig:stages` no longer uses it):
@@ -38,6 +38,12 @@ step, not part of TOM itself.
   `tom llm score-typed BUNDLE... --out SCORES` (needs OneJev's answers; 5 min).
 - `doid_stated.py RUN`: share of DOID's typed and plain syntactic edges whose target its curators state as a
   restriction (the syntactic-analysis text). A few minutes.
+- `trigger_compare.py doid|gdt`: the syntactic analysis before and after a change of the trigger lists (GPU or hours of CPU).
+- `parser_models.py`: the small, large and transformer spaCy models compared.
+- `questions_benchmark.py export|options|score`: the LLM's questions in two steps (characteristic; then genus, direction,
+  subtype), with `opposition_gold.py` (contraries and negations, from the antonym pairs the sources state). It starts from
+  the bundles of `handover_benchmark.py` and `part_benchmark.py`; `type_benchmark.py` and `subtype_benchmark.py` are the
+  earlier ones, `benchmark_f1.py` gives the F1 with every case counting the same.
 
 Run `rebuild.sh` from anywhere (or `TOM=/path/to/tom ./rebuild.sh`); run the Python scripts from the TOM root
 (`check_db.py` with TOM's venv). Needs TOM's `.env` and Docker.

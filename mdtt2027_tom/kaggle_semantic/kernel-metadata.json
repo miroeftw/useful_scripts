@@ -1,3 +1,25 @@
-{"id": "giovanibabagbeto/tom-semantic-full", "title": "tom-semantic-full", "code_file": "semantic_full.py", "language": "python",
- "kernel_type": "script", "is_private": true, "enable_gpu": true, "enable_internet": true, "machine_shape": "NvidiaTeslaT4",
- "dataset_sources": ["giovanibabagbeto/tom-src-20261210", "giovanibabagbeto/tom-normalized-20261209"], "competition_sources": [], "kernel_sources": []}
+{
+ "id": "giovanibabagbeto/tom-semantic-full",
+ "title": "tom-semantic-full",
+ "code_file": "semantic_full.py",
+ "language": "python",
+ "kernel_type": "script",
+ "is_private": true,
+ "enable_gpu": true,
+ "enable_internet": true,
+ "machine_shape": "NvidiaTeslaT4",
+ "dataset_sources": [
+  "giovanibabagbeto/tom-src-20261214",
+  "giovanibabagbeto/tom-normalized-gemet",
+  "giovanibabagbeto/tom-normalized-eurovoc",
+  "giovanibabagbeto/tom-normalized-franceterme",
+  "giovanibabagbeto/tom-normalized-agrovoc",
+  "giovanibabagbeto/tom-normalized-termdat",
+  "giovanibabagbeto/tom-normalized-gdt",
+  "giovanibabagbeto/tom-normalized-iate",
+  "giovanibabagbeto/tom-normalized-ols",
+  "giovanibabagbeto/tom-normalized-termium"
+ ],
+ "competition_sources": [],
+ "kernel_sources": []
+}
