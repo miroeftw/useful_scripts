@@ -71,12 +71,29 @@ def ols_scores(run: Path) -> dict[str, tuple[int, float, float]]:
     return out
 
 
-def jdm_scores(path: Path) -> dict[str, tuple[int, float]]:
-    out = {}
-    for line in path.read_text().splitlines():
-        if (m := re.match(r"\s+(R-\S+)\s+(\d+)\s+\S+\s+([\d.]+)", line)):
-            out[m[1]] = (int(m[2]), float(m[3]))
+def jdm_files(run: Path) -> list[Path]:
+    """The JeuxDeMots results (`tom eval-lexical S --resource jdm --run R`) of the rules runs named in the logs."""
+    out = []
+    for f in sorted((run / "figures").glob("eval-jdm-*.log")):
+        source, rules = re.match(r"(\S+) \((rules-\S+)\)", f.read_text()).groups()
+        out.append(Path.cwd() / f"data/relations/{rules}/lexical-jdm-{source}.json")
     return out
+
+
+def jdm_pooled(run: Path) -> dict[str, dict[str, float]]:
+    """rule -> outcome shares over the scored French edges of every source (each edge counting once), plus `n`, the
+    number scored, and `supported` (confirmed + ancestor); key "" holds every edge (`edges`, `n`)."""
+    tot: dict[str, Counter] = {}
+    for f in jdm_files(run):
+        res = json.loads(f.read_text())
+        for key, block in [("", r) for r in res["confidence"].values()] + list(res["rules"].items()):
+            t = tot.setdefault(key, Counter())
+            t["edges"] += block["edges"]
+            t["n"] += block["covered"]
+            t.update(block.get("counts", {}))
+    every = tot.pop("")
+    return {"": {"edges": every["edges"], "n": every["n"]}} | {r: {"n": t["n"]} | {c: t[c] / t["n"] for c in JDM_COLS[3:]}
+                  | {"supported": (t["confirmed"] + t["ancestor"]) / t["n"]} for r, t in tot.items() if t["n"]}
 
 
 def span(vals: list[float]) -> str:
@@ -91,16 +108,15 @@ def table2(run: Path) -> None:
         for line in open(tom / f"data/relations/{rules_run(run, s)}/edges.jsonl"):
             lang, rule = json.loads(line)["raw_type"].split(":", 1)
             edges[lang, rule] += 1
-    ols, jdm, jdm_t = ols_scores(run), jdm_scores(run / "figures/eval-jdm-gdt.log"), \
-        jdm_scores(run / "figures/eval-jdm-termium.log")
+    ols, jdm = ols_scores(run), {r: (d["n"], d["supported"]) for r, d in jdm_pooled(run).items() if r}
     print("% Table 2 (tab:rules): edges = data/relations/<rules run>/edges.jsonl of the nine sources;"
-          f" OLS = figures/eval-rules-ols.log (EN, exact / ancestor); JDM = figures/eval-jdm-gdt.log (FR, supported;"
-          f" R-E1 from eval-jdm-termium.log); ranges over sub-rules with >= {MIN_N} scored edges")
+          f" OLS = figures/eval-rules-ols.log (EN, exact / ancestor); JDM = figures/eval-jdm-*.log (FR, supported,"
+          f" every French source pooled); ranges over sub-rules with >= {MIN_N} scored edges")
     for row, ids in RULE_ROWS.items():
         en, fr = sum(edges["EN", i] for i in ids), sum(edges["FR", i] for i in ids)
         o = [ols[i] for i in ids if i in ols and ols[i][0] >= MIN_N]
         o_txt = f"{span([x[1] for x in o])} / {span([x[2] for x in o])}" if o else "--"
-        j = [(jdm.get(i) or jdm_t.get(i)) for i in ids]
+        j = [jdm.get(i) for i in ids]
         j = [x for x in j if x and x[0] >= MIN_N]
         j_txt = span([x[1] for x in j]) if j else "--"
         left_out = [i for i in ids if (i in ols and ols[i][0] < MIN_N) or (i in jdm and jdm[i][0] < MIN_N)]
@@ -153,14 +169,6 @@ OUTCOME_ORDER = ["R-H1", "R-I6-agent", "R-I6-process", "R-I6-instrument", "R-I8-
                  "R-I5c", "R-E1"]  # top to bottom
 
 
-def jdm_outcomes(path: Path) -> dict[str, dict[str, float]]:
-    out = {}
-    for line in path.read_text().splitlines():
-        if (m := re.match(r"\s+(R-\S+)\s+([\d.\s]+)$", line)) and len(m[2].split()) == len(JDM_COLS):
-            out[m[1]] = dict(zip(JDM_COLS, map(float, m[2].split())))
-    return out
-
-
 def _axis(rows: list[tuple[str, int, list[float]]], series: list[tuple[str, str]], title: str) -> str:
     """One stacked horizontal bar per rule (shares in %), first row on top."""
     k = len(rows)
@@ -181,30 +189,33 @@ def _axis(rows: list[tuple[str, int, list[float]]], series: list[tuple[str, str]
 
 
 def figure_rules(run: Path) -> None:
-    """Figure fig:rules: what each rule's edges turn out to be. (a) French, JeuxDeMots on the GDT (R-E1 on TERMIUM
-    Plus, the GDT has none), shares of the covered edges; (b) English, OLS is_a, shares of the scored edges. A rule
+    """Figure fig:rules: what each rule's edges turn out to be. (a) French, JeuxDeMots on every French source pooled,
+    shares of the covered edges; (b) English, OLS is_a, shares of the scored edges. A rule
     is shown when >= MIN_N of its edges are scored."""
-    jdm, jdm_t = jdm_outcomes(run / "figures/eval-jdm-gdt.log"), jdm_outcomes(run / "figures/eval-jdm-termium.log")
+    jdm = jdm_pooled(run)
     ols = {}
     for line in (run / "figures/eval-rules-ols.log").read_text().splitlines():
         if m := re.match(r"\s+en:(\S+)\s+pred=(\d+)\s+correct=(\d+)\s+ancestor_correct=(\d+)", line):
             ols[m[1]] = tuple(map(int, m.group(2, 3, 4)))
     fr = []
     for r in OUTCOME_ORDER:
-        d = jdm.get(r) or (jdm_t.get(r) if r == "R-E1" else None)
-        if d and round(d["edges"] * d["coverage"]) >= MIN_N:
-            fr.append((r.replace("-top", ""), round(d["edges"] * d["coverage"]),
+        d = jdm.get(r)
+        if d and d["n"] >= MIN_N:
+            fr.append((r.replace("-top", ""), d["n"],
                        [d["confirmed"], d["ancestor"], d["sibling"], d["reversed"], d["unrelated"] + d["refuted"]]))
     en = []
     for r in OUTCOME_ORDER:
         if r in ols and ols[r][0] >= MIN_N:
             p, c, a = ols[r]
             en.append((r.replace("-top", ""), p, [c / p, (a - c) / p, 1 - a / p]))
-    print("% Figure fig:rules: figures/eval-jdm-gdt.log (R-E1: eval-jdm-termium.log), eval-rules-ols.log;"
+    e = jdm[""]
+    print(f"% French edges: {e['edges']:,}, both terms in JeuxDeMots: {e['n']:,} ({e['n'] / e['edges']:.1%})")
+    print("% Figure fig:rules: data/relations/<rules run>/lexical-jdm-<source>.json (every French source),"
+          " eval-rules-ols.log;"
           " counts = edges scored")
     print(_axis(fr, [("okgenus", "confirmed"), ("okancestor", "ancestor"), ("sibling", "sibling"),
                      ("reversed", "reversed"), ("unrelated", "unrelated")],
-                "(a) French: GDT edges against JeuxDeMots"))
+                "(a) French edges against JeuxDeMots"))
     print(r"  \\[1ex]")
     print(_axis(en, [("okgenus", "stated parent"), ("okancestor", "ancestor"), ("wrong", "neither")],
                 "(b) English: OLS edges against the ontologies' \\emph{is\\_a}"))
